@@ -1,0 +1,10 @@
+# Personal signing values (team ID, bundle prefix) -- see local.env.example
+local.env
+
+# deploy.sh build output
+build/
+
+# Xcode per-user state
+xcuserdata/
+*.xcuserstate
+DerivedData/

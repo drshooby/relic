@@ -22,6 +22,8 @@ Personal data-infra project: stream Warframe `EE.log` (+ EEG later) → Kinesis 
 
 The operator redacts IP addresses at the source (`operator/cmd/tail/redact.go`) so nothing downstream ever stores one. That is a deliberate, documented exception to "cold path stores raw lines" — the invariant exists to keep history replayable, and no parser needs an IP to reconstruct a mission.
 
+**Heart rate is health data — same rules as raw log content.** Phase 3a's readings are biometric data about the owner. Never put real values (BPM, sample output, screenshots of readings) in docs, commits, fixtures, PRs, or artifacts; describe format and timing instead, and use synthetic values in tests. Real readings live only in the private data bucket.
+
 **Verifying redaction: `<ip>` does not appear literally in the archive.** Go's `encoding/json` escapes `<` and `>` unconditionally, so the placeholder is stored as `<ip>`. Grepping raw NDJSON for `<ip>` returns zero matches on a correctly-redacted file, which reads exactly like a redaction failure. Always unmarshal before checking, or grep for the escaped form — a bad grep here previously produced a confident, wrong "redaction never fired" conclusion.
 
 Rules, no exceptions:
@@ -62,10 +64,20 @@ Rules, no exceptions:
 
 ## Conventions
 
-- Languages: Go (`operator/`), Python (Lambda handlers), TypeScript (`dashboard/`). Keep each component in its directory; they communicate only via the stream/tables/API, never by importing each other.
+- Languages: Go (`operator/`), Python (Lambda handlers), TypeScript (`dashboard/`), Swift (`watch/`). Keep each component in its directory; they communicate only via the stream/tables/API, never by importing each other.
 - **Lambda source lives beside the Terraform that packages it**: `infra/pipeline/lambda/<function>/`. `archive_file` then uses a clean relative path instead of `${path.module}/../../`, and the function's code, tests, and packaging are one unit. There is no top-level `pipeline/` directory.
 - TDD: tests first; sanitized fixtures only.
 - The game runs on **this Mac** via CrossOver — operator code must build/run natively on macOS (arm64).
+
+### Heart rate capture (`watch/`)
+
+watchOS app + iPhone relay (phase 3a). [watch/README.md](watch/README.md) has the setup story and the verified facts; read it before touching anything here.
+
+- **Deploy with `watch/scripts/deploy.sh`, not Xcode's Run button**, which stalls copying OS symbols off the watch.
+- **A watch app cannot be a BLE peripheral** (`CBPeripheralManager` is `API_UNAVAILABLE(watchos)`). That is why the iPhone relay exists; don't try to remove it.
+- **Never commit a team ID or bundle IDs.** They live in the gitignored `watch/local.env`; the project file uses `$(BUNDLE_ID_PREFIX)` and has no `DEVELOPMENT_TEAM`. If Xcode's UI writes a team into `project.xcproj`, drop that hunk before committing.
+- Xcode 27 saves projects as `RelicHR.xcodeproj/project.xcproj` (a JSON-like format), not `project.pbxproj`. Verify edits with `xcodebuild`.
+- Live heart rate arrives every ~4–6 s; don't design anything that assumes ~1 Hz.
 
 ### Dashboard (`dashboard/`)
 

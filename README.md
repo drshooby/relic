@@ -75,7 +75,9 @@ Background reading before the spec: [docs/PHASE2_LEARNING.md](docs/PHASE2_LEARNI
 
 ### Phase 3 — EEG fusion
 
-Second producer: EEG headset (hardware TBD). High-frequency continuous signal alongside sparse discrete game events — clock alignment across sources, windowed aggregation (e.g., 1s band-power buckets), and a dashboard timeline that overlays brain state on gameplay events.
+**3a: Heart rate first.** An EEG headset costs real money, so brain state is temporarily downgraded to heart state, for $0, from an old Apple Watch Series 7. The capture side works end to end: a watch app reads live heart rate, an iPhone app relays it as a standard Bluetooth heart rate sensor, and the Mac receives a reading every ~4–6 s. The setup story, including how we got around paying $15 for an app, is in [watch/README.md](watch/README.md). Still to spec and build: the Mac-side producer into Kinesis, and the hot path's handling of a second `source`. 3a builds the clock alignment and overlay that 3b reuses.
+
+**3b: EEG.** Second producer: EEG headset (hardware TBD). High-frequency continuous signal alongside sparse discrete game events — clock alignment across sources, windowed aggregation (e.g., 1s band-power buckets), and a dashboard timeline that overlays brain state on gameplay events.
 
 The relic reward reveal is the anchor event, and it turns out to be **two** events ~113–285ms apart: your own roll landing (absolute evaluation — "is my drop good?") and squadmates' rolls loading (relative re-evaluation — "is mine good *compared to theirs*?"). Same item, potentially opposite valence, independently randomized. That is a natural 2×2 the game generates for free.
 
