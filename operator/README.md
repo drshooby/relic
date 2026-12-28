@@ -92,8 +92,8 @@ One envelope per line (newline-delimited JSON):
   what makes it so.
 - `game_time_s` is the line's own seconds-since-launch. `session_epoch_utc`
   comes from the header's `Current time:` entry, and `wall_time_utc` is the two
-  added together. That absolute timestamp is what will let EEG samples and game
-  events land on one timeline in phase 3.
+  added together. That absolute timestamp is what will let heart rate readings and
+  game events land on one timeline in phase 3.
 - Continuation lines (stack traces, which carry no timestamp of their own) are
   emitted as-is and inherit the preceding line's clock.
 - `raw` is the line as written, minus the line ending and any IP address (see
