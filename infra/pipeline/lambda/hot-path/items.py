@@ -61,8 +61,8 @@ def build_event_item(envelope: dict, now: int) -> dict:
         # Decimal(str(x)), NOT Decimal(x): Decimal(240.623) reproduces the
         # binary float's exact stored value (240.62299999999999...);
         # Decimal(str(240.623)) gives exactly Decimal("240.623").
-        # game_time_s is the EEG-correlation alignment key, so its
-        # precision is load-bearing.
+        # game_time_s places each event on the timeline shared with
+        # heart rate, so its precision is load-bearing.
         item["game_time_s"] = Decimal(str(item["game_time_s"]))
 
     return item

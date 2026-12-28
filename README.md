@@ -1,12 +1,12 @@
 # relic
 
-A personal data-infrastructure project: stream and fuse **Warframe gameplay telemetry** and **EEG headset data** into a live dashboard, built on AWS streaming primitives and Terraform.
+A personal data-infrastructure project: stream and fuse **Warframe gameplay telemetry** and **heart rate from an Apple Watch** into a live dashboard, built on AWS streaming primitives and Terraform.
 
 ## Why
 
 Three interests colliding:
 
-- **Human sciences** — what does my brain actually do during a long survival mission vs. cracking a void relic and getting a 1% chance gold reward? EEG + game telemetry on one timeline can answer that.
+- **Human sciences** — what does my heart rate actually do over a long survival mission, compared with sitting in the orbiter, and how fast does it settle after a bad moment? Heart rate + game telemetry on one timeline can answer that.
 - **Data infrastructure** — I work in cloud infrastructure and want real, hands-on depth in streaming systems: producers/consumers, at-least-once delivery, hot/cold paths, lakehouse patterns, replay/backfill.
 - **Warframe** — one of my favorite games ever, and (conveniently) it writes a continuously-updated engine log.
 
@@ -73,21 +73,23 @@ Turn the raw S3 archive into a real analytical layer: Glue catalog, JSON→Parqu
 
 Background reading before the spec: [docs/PHASE2_LEARNING.md](docs/PHASE2_LEARNING.md) — the lakehouse/replay vocabulary from a cloud-infra starting point, and the open question of whether the deployed S3 layout (ingestion-time, no `session_id`) or the spec's (event-time, session-partitioned) is the one phase 2 builds on.
 
-### Phase 3 — EEG fusion
+### Phase 3 — Heart rate fusion
 
-**3a: Heart rate first.** An EEG headset costs real money, so brain state is temporarily downgraded to heart state, for $0, from an old Apple Watch Series 7. The capture side works end to end: a watch app reads live heart rate, an iPhone app relays it as a standard Bluetooth heart rate sensor, and the Mac receives a reading every ~4–6 s. The setup story, including how we got around paying $15 for an app, is in [watch/README.md](watch/README.md). Still to spec and build: the Mac-side producer into Kinesis, and the hot path's handling of a second `source`. 3a builds the clock alignment and overlay that 3b reuses.
+Put heart rate and gameplay on one timeline. The original plan was an EEG headset, but those cost real money, so brain state became heart state, for $0, from an old Apple Watch Series 7.
 
-**3b: EEG.** Second producer: EEG headset (hardware TBD). High-frequency continuous signal alongside sparse discrete game events — clock alignment across sources, windowed aggregation (e.g., 1s band-power buckets), and a dashboard timeline that overlays brain state on gameplay events.
+The capture side works end to end: a watch app reads live heart rate, an iPhone app relays it as a standard Bluetooth heart rate sensor, and the Mac receives a reading every ~4–6 s. The setup story, including how we got around paying $15 for an app, is in [watch/README.md](watch/README.md). Still to spec and build: the Mac-side producer into Kinesis, the hot path's handling of a second `source`, clock alignment between the two, and a dashboard timeline that overlays heart rate on gameplay events.
 
-The relic reward reveal is the anchor event, and it turns out to be **two** events ~113–285ms apart: your own roll landing (absolute evaluation — "is my drop good?") and squadmates' rolls loading (relative re-evaluation — "is mine good *compared to theirs*?"). Same item, potentially opposite valence, independently randomized. That is a natural 2×2 the game generates for free.
+The reading interval decides which questions are worth asking. Heart rate can compare **stretches of time**:
 
-Stage one is fully labelled today. Stage two has **timing but not labels**: `EE.log` records when squadmates' rewards arrive, not what they were.
+- orbiter vs. mission
+- drift over a long survival
+- recovery after a bad moment
 
-That gap matters less than it first appears. The dashboard needs only the timestamps — two response spikes of differing magnitude, against a reveal you just watched, tells the story without any rarity annotation. Labels are needed for *averaging across trials*, which is a later concern.
+That makes mission start and end the anchor events. The parser doesn't recognise them yet, but they are recoverable from the raw lines in S3.
 
-Nothing in the log states a reward's rarity. Relic **projection** paths (`.../T2VoidProjectionProteaPrimeABronze`) look like they do — four of them, one per player, each naming a Prime item and a tier — but they name the relics the squad *equipped*, not what those relics rolled. The run that ended with a Gauss Prime Chassis lists no Gauss projection at all. Labels need an outside source: manual annotation, Warframe API inventory diffing, or OCR of the reveal screen.
+It can't resolve **split-second moments**. The relic reveal is two events ~113–285ms apart, your own roll landing and then squadmates' rolls loading, and the whole burst is over in about half a second. A response at the reveal is very unlikely to be visible between readings 4–6 s apart. Rewards still belong on the timeline as markers, to show what was happening, but not as something to measure a response against.
 
-The hot path stores one event per line specifically so labels from any of those sources can be joined onto timestamps already in the archive.
+The hot path stores one event per line, so the reveal's exact timing stays in the archive if a faster sensor ever makes it useful. The [M3 design](docs/superpowers/specs/2026-08-03-m3-hot-path-design.md#why-the-granularity-matters-two-stage-reward-evaluation) covers that analysis, including why the log can't tell you a reward's rarity.
 
 ### Phase 4 — Consumer upgrade (optional)
 
@@ -268,7 +270,7 @@ The fix was to make the fake enforce all three contracts, then watch eleven prev
 
   Two limits worth knowing before building anything on this. **Only your own item path is logged** — squadmates' rolls arrive as `Client got reward info from <id>` with no item, so the four-way reward table on screen is not recoverable from the log. And **the selection is never logged**: Warframe lets you take any squadmate's roll, so what you actually walk away with does not appear. A run that rolled a Fulmin Prime Barrel and ended with a Gauss Prime Chassis leaves only the Fulmin in the log. Acquisitions need a second source (inventory diffing, or manual annotation).
 
-  For EEG correlation this is still a clean anchor: screen-open is `t=0`, your own outcome lands ~180ms later, and the full reveal completes ~464ms in. Item paths use legacy internal names (`FulminPrimeBarrel`), so a path → display-name mapping is needed and cannot be produced by transliterating the path.
+  On a timeline, screen-open is `t=0`, your own outcome lands ~180ms later, and the full reveal completes ~464ms in. That is far shorter than the ~4–6 s between heart rate readings, so treat it as a single marker. Item paths use legacy internal names (`FulminPrimeBarrel`), so a path → display-name mapping is needed and cannot be produced by transliterating the path.
 
 - **PII is IP addresses, not email.** The wiki warns about an email in the header; this client logs none. It does log the owner's public address, the LAN address, and — because matchmaking is peer-to-peer — squadmates' addresses, and they appear mid-session in `Net` _and_ `Game` lines, not just the header. The operator strips them at the source, so nothing downstream ever stores one. Squad display names and player ids are kept: they are gameplay data, not identity.
 - Data lands only in a private bucket; committed test fixtures are sanitized.

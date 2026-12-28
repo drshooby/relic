@@ -4,6 +4,8 @@
 **Status:** Approved in brainstorm; pending implementation plan
 **Scope:** Phase 1 only (Warframe log → live dashboard). Phases 2–4 are roadmap context in the README and get their own specs later.
 
+> **Update (December 2026):** the project switched from EEG to heart rate. EEG references below record the thinking at the time; see [Phase 3 in the README](../../../README.md#phase-3--heart-rate-fusion) for the current direction.
+
 ## Goal
 
 Tail Warframe's `EE.log` on the local Mac, stream every line to AWS in near-real-time, archive raw data permanently in S3, and show parsed events on a custom dashboard within seconds of them happening in-game. Every design choice also prepares (cheaply) for phase 2 (lakehouse/replay), phase 3 (EEG fusion), and phase 4 (consumer swap).

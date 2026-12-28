@@ -1,6 +1,6 @@
 # watch — heart rate from an old Apple Watch
 
-Phase 3a's capture side: an Apple Watch app reads live heart rate, an iPhone app relays it as a standard Bluetooth heart rate sensor, and the Mac picks it up like any chest strap.
+Phase 3's capture side: an Apple Watch app reads live heart rate, an iPhone app relays it as a standard Bluetooth heart rate sensor, and the Mac picks it up like any chest strap.
 
 ```
 Apple Watch app          WatchConnectivity     iPhone app                       BLE     Mac
@@ -125,4 +125,4 @@ It removes the watch app, then the iPhone app, and deletes `watch/build/`. It's 
 - **Verified end to end (watch → phone → Mac):** `listen_hr.py` received standard 0x2A37 notifications (flags `0x00`, 8-bit BPM, no RR intervals) every 3.96–5.10 s. Actual heart rate values are deliberately left out of this repo; see "Heart rate is health data" in the root `CLAUDE.md`.
 - **Lag** (phone receipt minus the end of HealthKit's measurement window) is about **1 s with the iPhone unlocked and about 5 s locked**. It still relays when locked, but keep the phone app open: the app already stops the screen from locking while it's in front.
 - The first relay attempt delivered nothing; after a redeploy that relaunched both apps (iPhone first), it worked. The cause wasn't pinned down. Both screens now show WatchConnectivity state (paired, watch app installed, reachable, last error), so check those first if it happens again.
-- Still to do: the Mac-side Go producer and the pipeline changes for a second `source`, which is phase 3a work still to be specced.
+- Still to do: the Mac-side Go producer and the pipeline changes for a second `source`, which is phase 3 work still to be specced.

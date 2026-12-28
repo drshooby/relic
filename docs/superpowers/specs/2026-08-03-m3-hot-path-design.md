@@ -4,6 +4,8 @@
 **Supersedes:** the hot-path event vocabulary in [phase-1 design §5](2026-07-21-relic-phase1-design.md).
 **Depends on:** the M3 infrastructure already applied in `infra/pipeline` (event source mapping, DynamoDB tables, SQS DLQ, IAM).
 
+> **Update (December 2026):** the project switched from EEG to heart rate. EEG references below record the thinking at the time; see [Phase 3 in the README](../../../README.md#phase-3--heart-rate-fusion) for the current direction.
+
 The goal is the smallest handler that turns a Kinesis record into a queryable DynamoDB row, plus exactly one parsed event type verified against real gameplay.
 
 ## Why the vocabulary changed

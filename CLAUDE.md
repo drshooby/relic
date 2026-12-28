@@ -1,6 +1,6 @@
 # CLAUDE.md — relic
 
-Personal data-infra project: stream Warframe `EE.log` (+ EEG later) → Kinesis → S3/DynamoDB → live dashboard. Read [README.md](README.md) for the story and roadmap; the authoritative phase-1 design is [docs/superpowers/specs/2026-07-21-relic-phase1-design.md](docs/superpowers/specs/2026-07-21-relic-phase1-design.md).
+Personal data-infra project: stream Warframe `EE.log` (+ Apple Watch heart rate, phase 3) → Kinesis → S3/DynamoDB → live dashboard. Read [README.md](README.md) for the story and roadmap; the authoritative phase-1 design is [docs/superpowers/specs/2026-07-21-relic-phase1-design.md](docs/superpowers/specs/2026-07-21-relic-phase1-design.md).
 
 **Status:** Phase 1, M3 complete. Both paths are **verified end-to-end** against live sessions. Cold path: the operator tails `EE.log`, redacts IPs, batches envelopes with `PutRecords`, and sessions land in S3 as valid newline-delimited JSON with every `seq` present exactly once — no loss, no duplicates. **Redaction is confirmed against real peer addresses** (481 redactions across 384 lines in one matchmade session; 217 in another, none surviving either time). Hot path: a live fissure session produced 6,332 items in `relic-events`, an empty DLQ, and a correctly parsed `reward.relic`. Records arrive out of `seq` order in the object (expected; `PutRecords` and Firehose do not preserve order), so consumers must sort by `(session_id, seq)` and never by file position. M4 adds the read API (`infra/pipeline/lambda/api/`) and the dashboard, both verified against the live stack. Next: phase 2's lakehouse and replay tool.
 
@@ -22,7 +22,7 @@ Personal data-infra project: stream Warframe `EE.log` (+ EEG later) → Kinesis 
 
 The operator redacts IP addresses at the source (`operator/cmd/tail/redact.go`) so nothing downstream ever stores one. That is a deliberate, documented exception to "cold path stores raw lines" — the invariant exists to keep history replayable, and no parser needs an IP to reconstruct a mission.
 
-**Heart rate is health data — same rules as raw log content.** Phase 3a's readings are biometric data about the owner. Never put real values (BPM, sample output, screenshots of readings) in docs, commits, fixtures, PRs, or artifacts; describe format and timing instead, and use synthetic values in tests. Real readings live only in the private data bucket.
+**Heart rate is health data — same rules as raw log content.** Phase 3's readings are biometric data about the owner. Never put real values (BPM, sample output, screenshots of readings) in docs, commits, fixtures, PRs, or artifacts; describe format and timing instead, and use synthetic values in tests. Real readings live only in the private data bucket.
 
 **Verifying redaction: `<ip>` does not appear literally in the archive.** Go's `encoding/json` escapes `<` and `>` unconditionally, so the placeholder is stored as `<ip>`. Grepping raw NDJSON for `<ip>` returns zero matches on a correctly-redacted file, which reads exactly like a redaction failure. Always unmarshal before checking, or grep for the escaped form — a bad grep here previously produced a confident, wrong "redaction never fired" conclusion.
 
@@ -71,7 +71,7 @@ Rules, no exceptions:
 
 ### Heart rate capture (`watch/`)
 
-watchOS app + iPhone relay (phase 3a). [watch/README.md](watch/README.md) has the setup story and the verified facts; read it before touching anything here.
+watchOS app + iPhone relay (phase 3). [watch/README.md](watch/README.md) has the setup story and the verified facts; read it before touching anything here.
 
 - **Deploy with `watch/scripts/deploy.sh`, not Xcode's Run button**, which stalls copying OS symbols off the watch.
 - **A watch app cannot be a BLE peripheral** (`CBPeripheralManager` is `API_UNAVAILABLE(watchos)`). That is why the iPhone relay exists; don't try to remove it.

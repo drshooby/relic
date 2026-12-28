@@ -285,8 +285,8 @@ uses **processing time** — the comment at
 - `WHERE day='15'` answers "what arrived on the 15th", not "what happened on the 15th." Fine until
   it isn't, and the failure is silent.
 
-This also foreshadows **phase 3**: fusing EEG with game events is entirely a clock-alignment problem
-across two sources with independent notions of time. Understanding event vs processing time now pays
+This also foreshadows **phase 3**: fusing heart rate with game events is largely a clock-alignment
+problem across two sources with independent notions of time. Understanding event vs processing time now pays
 twice.
 
 The general vocabulary — **watermarks** (how a stream engine decides "probably no more events older
