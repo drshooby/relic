@@ -32,7 +32,7 @@ Full design: [docs/superpowers/specs/2026-07-21-relic-phase1-design.md](docs/sup
 
 Two Terraform stacks, deliberately decoupled:
 
-- **`infra/data`** — persistent. The S3 data bucket (plus TF state bucket). Applied once, never destroyed; test-run data survives everything.
+- **`infra/data`** — persistent. The S3 data bucket and the SSM parameter that names it. Applied once, never destroyed; test-run data survives everything.
 - **`infra/pipeline`** — ephemeral. Kinesis, Firehose, Lambdas, DynamoDB, API Gateway. `terraform destroy`'d whenever not in use; steady-state cost is essentially S3 storage alone.
 
 The stacks share nothing but an SSM parameter (the data bucket's name), so the pipeline can be rebuilt from scratch without touching stored data.
@@ -58,7 +58,7 @@ The Kinesis shard is the only thing that bills while idle — $0.015/shard-hour,
 
 ## Roadmap
 
-### Phase 1 — Ingestion (current)
+### Phase 1 — Ingestion ✅
 
 The serverless streaming backbone described above.
 
@@ -192,7 +192,7 @@ grep -c '<ip>' session.ndjson    # 0
 
 Zero. On a session with 828 `Net` lines, NAT traffic, and squad messages. I had a tidy explanation ready — peer addresses only appear once matchmaking connects, so a session that never squadded up would have nothing to redact — and it was completely wrong.
 
-Go's `encoding/json` escapes `<` and `>` unconditionally, as an XSS precaution for JSON embedded in HTML. The placeholder is stored as `<ip>`. Searching for the literal string returns zero on a *perfectly redacted* file, which is indistinguishable from redaction never having run. The real count was 481 redactions across 384 lines.
+Go's `encoding/json` escapes `<` and `>` unconditionally, as an XSS precaution for JSON embedded in HTML. The placeholder is stored as `\u003cip\u003e`. Searching for the literal string returns zero on a *perfectly redacted* file, which is indistinguishable from redaction never having run. The real count was 481 redactions across 384 lines.
 
 Two things went wrong, and the second is the worse one:
 

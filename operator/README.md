@@ -140,13 +140,14 @@ redactions across 384 lines, with no address surviving. Redacted lines keep
 their port — `public address <ip>:4950`.
 
 **The placeholder is escaped in the archive.** Go's `encoding/json` escapes `<`
-and `>` unconditionally, so `<ip>` is stored as `<ip>`. Grepping raw
+and `>` unconditionally, so `<ip>` is stored as `\u003cip\u003e`. Grepping raw
 NDJSON for `<ip>` finds nothing on a perfectly redacted file, which looks
 identical to redaction having failed. Unmarshal before checking, or search for
 the escaped form:
 
 ```sh
 jq -r '.raw' session.ndjson | grep -c '<ip>'   # correct
+grep -cF '\u003cip\u003e' session.ndjson      # correct
 grep -c '<ip>' session.ndjson                  # always 0, means nothing
 ```
 

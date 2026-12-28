@@ -1,77 +1,47 @@
-# React + TypeScript + Vite
+# dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The live view of a session: a Vite + React app that polls the read API every 2 seconds. The design is in [the M4 spec](../docs/superpowers/specs/2026-08-09-m4-dashboard-design.md).
 
-Currently, two official plugins are available:
+## Run it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+You need [Bun](https://bun.sh), and `infra/pipeline` applied, since that stack holds the read API.
 
-## React Compiler
+1. Install the dependencies:
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+   ```sh
+   cd dashboard
+   bun install
+   ```
 
-Note: This will impact Vite dev & build performances.
+2. Get the API URL:
 
-## Expanding the ESLint configuration
+   ```sh
+   terraform -chdir=../infra/pipeline output -raw api_invoke_url
+   ```
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+3. Copy `.env.local.example` to `.env.local` and set `VITE_RELIC_API_URL` to that URL:
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+   ```sh
+   cp .env.local.example .env.local
+   ```
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+   The URL changes each time the pipeline is destroyed and applied again, so repeat steps 2 and 3 after every apply.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+4. Start the dev server, and open the address it prints:
 
+   ```sh
+   bun run dev
+   ```
+
+## Test it
+
+The tests run in jsdom with Vitest and need no AWS access:
+
+```sh
+bun run test         # once
+bun run test:watch   # again on each change
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Use `bun run test`, not `bun test`: the second one starts Bun's own test runner instead of Vitest.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+`bun run lint` runs ESLint, and `bun run build` type-checks and builds the app.

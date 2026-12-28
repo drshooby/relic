@@ -1,6 +1,6 @@
 # M4 — Read API and dashboard design
 
-**Status:** designed, not implemented.
+**Status:** implemented.
 **Refines:** [phase-1 design §6](2026-07-21-relic-phase1-design.md).
 **Depends on:** M3's `relic-events` and `relic-sessions` tables, which this reads and never writes.
 

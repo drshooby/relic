@@ -1,7 +1,7 @@
 # relic — Phase 1 Design: Streaming Ingestion Backbone
 
 **Date:** 2026-07-21
-**Status:** Approved in brainstorm; pending implementation plan
+**Status:** implemented (M1–M4).
 **Scope:** Phase 1 only (Warframe log → live dashboard). Phases 2–4 are roadmap context in the README and get their own specs later.
 
 ## Goal
