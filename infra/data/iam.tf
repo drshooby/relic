@@ -2,7 +2,8 @@
 #
 # The only thing that writes to the data bucket is Firehose, and its delivery
 # role belongs in infra/pipeline: it is torn down with the rest of the pipeline
-# on every scripts/down.sh, so it must not live in the persistent stack.
+# on every `terraform destroy` there, so it must not live in the persistent
+# stack.
 #
 # When that role is built it needs, scoped to this bucket:
 #   s3:PutObject                      write the raw archive objects

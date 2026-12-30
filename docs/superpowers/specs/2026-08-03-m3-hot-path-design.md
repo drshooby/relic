@@ -1,6 +1,6 @@
 # M3 — Hot path handler design
 
-**Status:** designed, not implemented.
+**Status:** implemented.
 **Supersedes:** the hot-path event vocabulary in [phase-1 design §5](2026-07-21-relic-phase1-design.md).
 **Depends on:** the M3 infrastructure already applied in `infra/pipeline` (event source mapping, DynamoDB tables, SQS DLQ, IAM).
 

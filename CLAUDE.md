@@ -24,7 +24,7 @@ The operator redacts IP addresses at the source (`operator/cmd/tail/redact.go`) 
 
 **Heart rate is health data — same rules as raw log content.** Phase 3's readings are biometric data about the owner. Never put real values (BPM, sample output, screenshots of readings) in docs, commits, fixtures, PRs, or artifacts; describe format and timing instead, and use synthetic values in tests. Real readings live only in the private data bucket.
 
-**Verifying redaction: `<ip>` does not appear literally in the archive.** Go's `encoding/json` escapes `<` and `>` unconditionally, so the placeholder is stored as `<ip>`. Grepping raw NDJSON for `<ip>` returns zero matches on a correctly-redacted file, which reads exactly like a redaction failure. Always unmarshal before checking, or grep for the escaped form — a bad grep here previously produced a confident, wrong "redaction never fired" conclusion.
+**Verifying redaction: `<ip>` does not appear literally in the archive.** Go's `encoding/json` escapes `<` and `>` unconditionally, so the placeholder is stored as `\u003cip\u003e`. Grepping raw NDJSON for `<ip>` returns zero matches on a correctly-redacted file, which reads exactly like a redaction failure. Always unmarshal before checking, or grep for the escaped form — a bad grep here previously produced a confident, wrong "redaction never fired" conclusion.
 
 Rules, no exceptions:
 
@@ -47,7 +47,7 @@ Rules, no exceptions:
 
 ## Terraform & AWS hygiene
 
-- Two stacks: `infra/data` (persistent; holds the data bucket, TF state bucket, SSM param) and `infra/pipeline` (ephemeral — destroyed whenever idle; the owner does this habitually).
+- Two stacks: `infra/data` (persistent; holds the data bucket and the SSM param) and `infra/pipeline` (ephemeral — destroyed whenever idle; the owner does this habitually).
 - Deleting the data bucket or its contents is an **owner-only decision**. Agents must never destroy `infra/data`, empty the data bucket, or weaken its protections on their own — only on David's explicit instruction. (No hard `prevent_destroy` required; the guardrail is "only David deletes data," not "data is undeletable.")
 - Destroy of the pipeline must wait for Firehose to flush (~2 min after last activity) before `terraform destroy`, or the last buffered records are lost.
 - The stacks communicate only through SSM parameters, each owned by the stack whose lifecycle matches the value:

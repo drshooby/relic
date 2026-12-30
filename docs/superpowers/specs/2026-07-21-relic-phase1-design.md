@@ -1,7 +1,7 @@
 # relic — Phase 1 Design: Streaming Ingestion Backbone
 
 **Date:** 2026-07-21
-**Status:** Approved in brainstorm; pending implementation plan
+**Status:** implemented (M1–M4).
 **Scope:** Phase 1 only (Warframe log → live dashboard). Phases 2–4 are roadmap context in the README and get their own specs later.
 
 > **Update (December 2026):** the project switched from EEG to heart rate. EEG references below record the thinking at the time; see [Phase 3 in the README](../../../README.md#phase-3--heart-rate-fusion) for the current direction.
